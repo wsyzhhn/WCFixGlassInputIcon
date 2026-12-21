@@ -1,0 +1,9 @@
+Package: com.huami.WCFixGlassInputIcon
+Name: WCFixGlassInputIcon
+Version: 1.0-1
+Architecture: iphoneos-arm
+Description: Fix WeChat Liquid Glass input bar icons after returning from background
+Maintainer: huami
+Author: huami
+Section: Tweaks
+Depends: mobilesubstrate (>= 0.9.5000)
