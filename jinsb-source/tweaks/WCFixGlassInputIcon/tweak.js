@@ -45,7 +45,7 @@ function refreshButton(button) {
         const state = STATES[i];
         let image = null;
         try { image = button.imageForState_(state); } catch (e) {}
-        if (refreshDynamicImage(image, imageView))
+        if (refreshDynamicImage(image, null))
           button.setImage_forState_(image, state);
       }
     }
