@@ -11,8 +11,7 @@
    "section": "WeChat",
    "app": "com.tencent.xin",
    "prefs": [],
-   "file": "packages/com.huami.WCFixGlassInputIcon-1.0.8.json",
-   "sha256": "5cdc9ff0e55b2fd4402174ebd53bba4a44ed4fc2404478b716039ce219a047b4"
+   "file": "packages/com.huami.WCFixGlassInputIcon-1.0.8.json"
   }
  ]
 }
