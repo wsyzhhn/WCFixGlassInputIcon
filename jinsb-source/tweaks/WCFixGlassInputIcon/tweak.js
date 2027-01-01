@@ -1,11 +1,13 @@
-// WCFixGlassInputIcon — JinSB / WeChat 8.0.81
-// Refresh WeChat's dynamic Liquid Glass icons when the input bar lays out
-// again after the app returns from the background.
+// WCFixGlassInputIcon — JinSB diagnostic build / WeChat 8.0.81
+// Instrument callback delivery and glass-container discovery before changing refresh logic.
 
 const IMAGE_VIEW = cls("UIImageView");
 const pending = new Set();
 const trackedInputs = new Set();
+let layoutCalls = 0;
+let setupCalls = 0;
 let refreshCount = 0;
+let scheduleChecks = 0;
 
 function refreshImages(view, stats) {
   if (!view) return;
@@ -19,7 +21,6 @@ function refreshImages(view, stats) {
           view.setForceUpdateOnTraitChange_(true);
           stats.forceUpdate++;
         }
-        // Reassign the original dynamic image so WeChat resolves its current appearance.
         view.setImage_(image);
         stats.reassigned++;
       }
@@ -28,28 +29,29 @@ function refreshImages(view, stats) {
     stats.errors++;
     log("WCFixGlassInputIcon: image refresh error", String(e));
   }
-
   try {
     const children = view.subviews();
-    for (let i = 0; i < children.count(); i++) {
-      refreshImages(children.objectAtIndex_(i), stats);
-    }
+    for (let i = 0; i < children.count(); i++) refreshImages(children.objectAtIndex_(i), stats);
   } catch (e) {}
 }
 
 function refreshInput(input, reason) {
+  log("WCFixGlassInputIcon: refresh start; trigger=" + reason);
   try {
-    if (!input || !input.respondsToSelector_("slotGlassContainerView")) return;
-    const container = input.slotGlassContainerView();
-    if (!container) {
-      log("WCFixGlassInputIcon: container is nil; trigger=" + reason);
+    if (!input) {
+      log("WCFixGlassInputIcon: refresh input is nil");
       return;
     }
+    const responds = input.respondsToSelector_("slotGlassContainerView");
+    log("WCFixGlassInputIcon: slotGlassContainerView responds=" + responds);
+    if (!responds) return;
+    const container = input.slotGlassContainerView();
+    log("WCFixGlassInputIcon: glass container=" + (container ? "present" : "nil"));
+    if (!container) return;
     const stats = { imageViews: 0, dynamicImages: 0, forceUpdate: 0, reassigned: 0, errors: 0 };
     refreshImages(container, stats);
     refreshCount++;
     log("WCFixGlassInputIcon: refresh #" + refreshCount +
-      " trigger=" + reason +
       " imageViews=" + stats.imageViews +
       " dynamic=" + stats.dynamicImages +
       " reassigned=" + stats.reassigned +
@@ -62,7 +64,17 @@ function refreshInput(input, reason) {
 
 function scheduleRefresh(input, reason) {
   try {
-    if (!input || !input.respondsToSelector_("slotGlassContainerView")) return;
+    scheduleChecks++;
+    if (!input) {
+      if (scheduleChecks <= 3) log("WCFixGlassInputIcon: schedule received nil input");
+      return;
+    }
+    const responds = input.respondsToSelector_("slotGlassContainerView");
+    if (reason !== "UIView.layoutSubviews" || scheduleChecks <= 3) {
+      log("WCFixGlassInputIcon: schedule check #" + scheduleChecks +
+        " trigger=" + reason + " slotSelector=" + responds);
+    }
+    if (!responds) return;
     trackedInputs.add(input);
     if (pending.has(input)) return;
     pending.add(input);
@@ -76,32 +88,42 @@ function scheduleRefresh(input, reason) {
 }
 
 function refreshTracked(reason) {
-  log("WCFixGlassInputIcon: foreground refresh; tracked inputs=" + trackedInputs.size);
+  log("WCFixGlassInputIcon: lifecycle callback=" + reason +
+    "; tracked inputs=" + trackedInputs.size);
   for (const input of trackedInputs) scheduleRefresh(input, reason);
 }
 
-// Primary trigger: the input bar lays out again after returning to the chat.
 const hookLayout = hook("MMInputToolView", "layoutSubviews", (self, orig) => {
   orig();
+  layoutCalls++;
+  if (layoutCalls <= 5) {
+    let responds = false;
+    try { responds = self.respondsToSelector_("slotGlassContainerView"); } catch (e) {}
+    log("WCFixGlassInputIcon: MMInputToolView layout callback #" + layoutCalls +
+      "; slot selector=" + responds);
+  }
   scheduleRefresh(self, "MMInputToolView.layoutSubviews");
 });
 log("WCFixGlassInputIcon: MMInputToolView layout hook=" + hookLayout);
 
-// Also catch the initial construction/reconstruction of the glass container.
 const hookSetup = hook("MMInputToolView", "setupSplitGlassContainer", (self, orig) => {
+  setupCalls++;
+  log("WCFixGlassInputIcon: setup callback #" + setupCalls);
   orig();
   scheduleRefresh(self, "setupSplitGlassContainer");
 });
 log("WCFixGlassInputIcon: setup hook=" + hookSetup);
 
-// Fallback: UIView's layout hook catches the input view if it inherits the implementation.
 const hookUIViewLayout = hook("UIView", "layoutSubviews", (self, orig) => {
   orig();
-  scheduleRefresh(self, "UIView.layoutSubviews");
+  try {
+    if (self.respondsToSelector_("slotGlassContainerView")) {
+      scheduleRefresh(self, "UIView.layoutSubviews");
+    }
+  } catch (e) {}
 });
 log("WCFixGlassInputIcon: UIView layout hook=" + hookUIViewLayout);
 
-// Foreground notifications actively refresh the tracked input bar instances.
 const hookNotify3 = hook("NSNotificationCenter", "postNotificationName:object:userInfo:", (self, orig, name, object, userInfo) => {
   orig(name, object, userInfo);
   const n = String(name);
@@ -120,4 +142,4 @@ const hookNotify2 = hook("NSNotificationCenter", "postNotificationName:object:",
 });
 log("WCFixGlassInputIcon: 2-argument notification hook=" + hookNotify2);
 
-log("WCFixGlassInputIcon loaded; system=" + device.system);
+log("WCFixGlassInputIcon 1.0.3 diagnostic loaded; system=" + device.system);
