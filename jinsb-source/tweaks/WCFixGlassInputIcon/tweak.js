@@ -1,4 +1,4 @@
-// WCFixGlassInputIcon — JinSB 1.2.2
+// WCFixGlassInputIcon — JinSB 1.2.3
 // Refresh the three actual UIButton controls declared by WeChat's MMInputToolView.
 // This deliberately does not depend on slotGlassContainerView or a recursive
 // UIImageView search to locate the icons.
@@ -62,29 +62,37 @@ function refreshButton(button) {
   } catch (e) {}
 }
 
-// The glyph immediately left of “按住说话” is a sibling button in
-// InputToolViewBar, identified in the reverse-engineered layout by tag 10088.
-function refreshVoiceGlyphInBar(bar) {
-  if (!bar) return;
-  function walk(view, depth) {
-    if (!view || depth > 12) return;
-    try {
-      if (view.respondsToSelector_("tag") && view.tag() === 10088)
-        refreshButton(view);
-    } catch (e) {}
-    let children = [];
-    try { children = view.subviews(); } catch (e) { return; }
-    for (let i = 0; i < children.length; i++)
-      walk(children[i], depth + 1);
-  }
-  walk(bar, 0);
+// The remaining glass glyph is an UIImageView inside slotGlassContainerView.
+// Re-select the dynamic image after WeChat's background snapshot changes traits,
+// matching the original WCFixGlassInputIcon implementation for WeChat 8.0.81.
+function refreshGlassIconImages(view) {
+  if (!view) return;
+  try {
+    if (view.isKindOfClass_(IMAGE_VIEW)) {
+      const image = view.image();
+      if (image &&
+          image.respondsToSelector_("isDynamicImage") &&
+          image.isDynamicImage()) {
+        if (view.respondsToSelector_("setForceUpdateOnTraitChange:"))
+          view.setForceUpdateOnTraitChange_(true);
+        if (view.respondsToSelector_("setImage:"))
+          view.setImage_(image);
+      }
+    }
+  } catch (e) {}
+  let children = [];
+  try { children = view.subviews(); } catch (e) { return; }
+  for (let i = 0; i < children.length; i++)
+    refreshGlassIconImages(children[i]);
 }
 
-function refreshAllVoiceGlyphs() {
-  let bars = [];
-  try { bars = views("InputToolViewBar"); } catch (e) { return; }
-  for (let i = 0; i < bars.length; i++)
-    refreshVoiceGlyphInBar(bars[i]);
+function refreshGlassIcons(input) {
+  if (!input) return;
+  try {
+    if (!input.respondsToSelector_("slotGlassContainerView")) return;
+    const container = input.slotGlassContainerView();
+    if (container) refreshGlassIconImages(container);
+  } catch (e) {}
 }
 
 function refreshInput(input) {
@@ -109,6 +117,8 @@ function refreshInput(input) {
     if (input.respondsToSelector_("recordButton"))
       refreshButton(input.recordButton());
   } catch (e) {}
+  // Also refresh dynamic UIImageViews in the glass container (including tag 10088).
+  refreshGlassIcons(input);
 }
 
 function refreshAll() {
