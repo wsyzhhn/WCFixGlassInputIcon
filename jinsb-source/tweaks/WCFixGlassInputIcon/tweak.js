@@ -1,4 +1,4 @@
-// WCFixGlassInputIcon — JinSB 1.2.1
+// WCFixGlassInputIcon — JinSB 1.2.2
 // Refresh the three actual UIButton controls declared by WeChat's MMInputToolView.
 // This deliberately does not depend on slotGlassContainerView or a recursive
 // UIImageView search to locate the icons.
@@ -49,7 +49,42 @@ function refreshButton(button) {
           button.setImage_forState_(image, state);
       }
     }
+    if (button.respondsToSelector_("backgroundImageForState:") &&
+        button.respondsToSelector_("setBackgroundImage:forState:")) {
+      for (let i = 0; i < STATES.length; i++) {
+        const state = STATES[i];
+        let image = null;
+        try { image = button.backgroundImageForState_(state); } catch (e) {}
+        if (refreshDynamicImage(image, null))
+          button.setBackgroundImage_forState_(image, state);
+      }
+    }
   } catch (e) {}
+}
+
+// The glyph immediately left of “按住说话” is a sibling button in
+// InputToolViewBar, identified in the reverse-engineered layout by tag 10088.
+function refreshVoiceGlyphInBar(bar) {
+  if (!bar) return;
+  function walk(view, depth) {
+    if (!view || depth > 12) return;
+    try {
+      if (view.respondsToSelector_("tag") && view.tag() === 10088)
+        refreshButton(view);
+    } catch (e) {}
+    let children = [];
+    try { children = view.subviews(); } catch (e) { return; }
+    for (let i = 0; i < children.length; i++)
+      walk(children[i], depth + 1);
+  }
+  walk(bar, 0);
+}
+
+function refreshAllVoiceGlyphs() {
+  let bars = [];
+  try { bars = views("InputToolViewBar"); } catch (e) { return; }
+  for (let i = 0; i < bars.length; i++)
+    refreshVoiceGlyphInBar(bars[i]);
 }
 
 function refreshInput(input) {
@@ -115,4 +150,16 @@ hook("NSNotificationCenter", "postNotificationName:object:userInfo:", (self, ori
   if (n === "UIApplicationWillEnterForegroundNotification" ||
       n === "UIApplicationDidBecomeActiveNotification")
     after(0.20, refreshAll);
+});
+
+
+// Refresh the adjacent voice glyph independently of the main record button.
+hook("InputToolViewBar", "layoutSubviews", (self, orig) => {
+  orig();
+  refreshVoiceGlyphInBar(self);
+});
+
+hook("InputToolViewBar", "didMoveToWindow", (self, orig) => {
+  orig();
+  refreshVoiceGlyphInBar(self);
 });
