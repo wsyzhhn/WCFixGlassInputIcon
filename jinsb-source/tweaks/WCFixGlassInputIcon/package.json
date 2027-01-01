@@ -1,9 +1,10 @@
 {
   "id": "com.huami.WCFixGlassInputIcon",
   "name": "微信玻璃输入图标修复",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "author": "huami",
-  "description": "诊断微信切后台返回聊天界面后，语音、表情和加号图标透明或消失的问题。",
+  "description": "修复微信切后台返回聊天界面后，语音、表情和加号图标透明或消失的问题。",
   "section": "WeChat",
-  "app": "com.tencent.xin"
+  "app": "com.tencent.xin",
+  "prefs": []
 }
