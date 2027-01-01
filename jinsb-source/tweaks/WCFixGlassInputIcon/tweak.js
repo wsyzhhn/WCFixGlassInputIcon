@@ -1,9 +1,7 @@
 // WCFixGlassInputIcon — JinSB port of the original Objective-C tweak.
-// Keep the original trigger and refresh sequence: setup input view, then refresh its glass
-// container when the app returns to the foreground / becomes active.
+// Refresh the glass container after it is created and whenever WeChat lays it out.
 
 const IMAGE_VIEW = cls("UIImageView");
-const inputViews = new Set();
 
 function refreshImages(view) {
   if (!view) return;
@@ -13,7 +11,7 @@ function refreshImages(view) {
       if (image && image.respondsToSelector_("isDynamicImage") && image.isDynamicImage()) {
         if (view.respondsToSelector_("setForceUpdateOnTraitChange:"))
           view.setForceUpdateOnTraitChange_(true);
-        // Use WeChat's setImage: implementation to reselect the paired light/dark image.
+        // Reassign the paired image through WeChat's setImage: implementation.
         view.setImage_(image);
       }
     }
@@ -33,41 +31,16 @@ function refreshInput(input) {
   } catch (e) {}
 }
 
-function refreshAllInputs() {
-  for (const input of inputViews) refreshInput(input);
-}
-
-// The original registers observers after setupSplitGlassContainer. The setup hook
-// records the actual MMInputToolView instance; lifecycle notifications then refresh
-// only that instance's slotGlassContainerView, matching the original implementation.
+// setupSplitGlassContainer covers input bars created after injection.
 hook("MMInputToolView", "setupSplitGlassContainer", (self, orig) => {
   orig();
-  inputViews.add(self);
-  after(0.05, () => refreshInput(self));
+  refreshInput(self);
 });
 
-// Also catch an already-created input view when it is laid out after injection.
+// layoutSubviews also covers an input bar that already existed when injected.
+// It refreshes after WeChat/UIKit has completed each layout pass, including on return
+// from the background, without relying on notification-center delivery.
 hook("MMInputToolView", "layoutSubviews", (self, orig) => {
   orig();
-  inputViews.add(self);
+  refreshInput(self);
 });
-
-function isForegroundNotification(name) {
-  const value = String(name);
-  return value === "UIApplicationWillEnterForegroundNotification" ||
-    value === "UIApplicationDidBecomeActiveNotification";
-}
-
-hook("NSNotificationCenter", "postNotificationName:object:userInfo:",
-  (self, orig, name, object, userInfo) => {
-    orig(name, object, userInfo);
-    if (isForegroundNotification(name))
-      after(0.05, refreshAllInputs);
-  });
-
-hook("NSNotificationCenter", "postNotificationName:object:",
-  (self, orig, name, object) => {
-    orig(name, object);
-    if (isForegroundNotification(name))
-      after(0.05, refreshAllInputs);
-  });
