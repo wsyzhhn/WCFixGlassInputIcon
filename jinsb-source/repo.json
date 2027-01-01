@@ -5,13 +5,13 @@
     {
       "id": "com.huami.WCFixGlassInputIcon",
       "name": "微信玻璃输入图标修复",
-      "version": "1.0.9",
+      "version": "1.1.0",
       "author": "huami",
-      "description": "扫描整个微信输入栏，尝试刷新动态图标，并输出视图扫描结果用于定位。",
+      "description": "按当前界面特征显式解析动态图标的明暗变体。",
       "section": "WeChat",
       "app": "com.tencent.xin",
       "prefs": [],
-      "file": "packages/com.huami.WCFixGlassInputIcon-1.0.9.json"
+      "file": "packages/com.huami.WCFixGlassInputIcon-1.1.0.json"
     }
   ]
 }
