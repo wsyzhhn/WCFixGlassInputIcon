@@ -1,4 +1,4 @@
-// WCFixGlassInputIcon — JinSB 1.2.0
+// WCFixGlassInputIcon — JinSB 1.2.1
 // Refresh the three actual UIButton controls declared by WeChat's MMInputToolView.
 // This deliberately does not depend on slotGlassContainerView or a recursive
 // UIImageView search to locate the icons.
@@ -67,6 +67,12 @@ function refreshInput(input) {
   try {
     if (input.respondsToSelector_("attachmentButton"))
       refreshButton(input.attachmentButton());
+  } catch (e) {}
+  // The press-and-hold voice control is a separate MMTransparentButton
+  // (recordButton), not one of the three ordinary UIButton properties.
+  try {
+    if (input.respondsToSelector_("recordButton"))
+      refreshButton(input.recordButton());
   } catch (e) {}
 }
 
