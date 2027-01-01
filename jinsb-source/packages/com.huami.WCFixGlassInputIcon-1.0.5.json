@@ -1,0 +1,11 @@
+{
+ "id": "com.huami.WCFixGlassInputIcon",
+ "name": "微信玻璃输入图标修复",
+ "version": "1.0.5",
+ "author": "huami",
+ "description": "修复微信切后台返回聊天界面后，语音、表情和加号图标透明或消失的问题。",
+ "section": "WeChat",
+ "app": "com.tencent.xin",
+ "prefs": [],
+ "script": "// WCFixGlassInputIcon — JinSB port of the original Objective-C tweak.\n// Refresh the glass container after it is created and whenever WeChat lays it out.\n\nconst IMAGE_VIEW = cls(\"UIImageView\");\n\nfunction refreshImages(view) {\n  if (!view) return;\n  try {\n    if (IMAGE_VIEW && view.isKindOfClass_(IMAGE_VIEW)) {\n      const image = view.image();\n      if (image && image.respondsToSelector_(\"isDynamicImage\") && image.isDynamicImage()) {\n        if (view.respondsToSelector_(\"setForceUpdateOnTraitChange:\"))\n          view.setForceUpdateOnTraitChange_(true);\n        // Reassign the paired image through WeChat's setImage: implementation.\n        view.setImage_(image);\n      }\n    }\n  } catch (e) {}\n  try {\n    const children = view.subviews();\n    for (let i = 0; i < children.count(); i++)\n      refreshImages(children.objectAtIndex_(i));\n  } catch (e) {}\n}\n\nfunction refreshInput(input) {\n  try {\n    if (!input || !input.respondsToSelector_(\"slotGlassContainerView\")) return;\n    const container = input.slotGlassContainerView();\n    if (container) refreshImages(container);\n  } catch (e) {}\n}\n\n// setupSplitGlassContainer covers input bars created after injection.\nhook(\"MMInputToolView\", \"setupSplitGlassContainer\", (self, orig) => {\n  orig();\n  refreshInput(self);\n});\n\n// layoutSubviews also covers an input bar that already existed when injected.\n// It refreshes after WeChat/UIKit has completed each layout pass, including on return\n// from the background, without relying on notification-center delivery.\nhook(\"MMInputToolView\", \"layoutSubviews\", (self, orig) => {\n  orig();\n  refreshInput(self);\n});\n"
+}
