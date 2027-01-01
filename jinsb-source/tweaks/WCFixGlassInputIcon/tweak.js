@@ -1,68 +1,116 @@
-// WCFixGlassInputIcon for JinSB — WeChat 8.0.81 (com.tencent.xin).
-// Re-select dynamic light/dark glass icons when the input bar is rebuilt or
-// WeChat returns to the foreground.
+// WCFixGlassInputIcon — JinSB / WeChat 8.0.81
+// Refresh WeChat's dynamic Liquid Glass icons when the input bar lays out
+// again after the app returns from the background.
 
-const INPUT_VIEW = "MMInputToolView";
 const IMAGE_VIEW = cls("UIImageView");
-const inputViews = new Set();
+const pending = new Set();
+let refreshCount = 0;
 
-function refreshDynamicImages(view) {
+function refreshImages(view, stats) {
   if (!view) return;
-
   try {
     if (IMAGE_VIEW && view.isKindOfClass_(IMAGE_VIEW)) {
+      stats.imageViews++;
       const image = view.image();
-      if (image &&
-          image.respondsToSelector_("isDynamicImage") &&
-          image.isDynamicImage()) {
+      if (image && image.respondsToSelector_("isDynamicImage") && image.isDynamicImage()) {
+        stats.dynamicImages++;
         if (view.respondsToSelector_("setForceUpdateOnTraitChange:")) {
           view.setForceUpdateOnTraitChange_(true);
+          stats.forceUpdate++;
         }
-        // Reassigning the dynamic image makes WeChat select the current trait variant.
+        // Reassign the original dynamic image so WeChat resolves its current appearance.
         view.setImage_(image);
+        stats.reassigned++;
       }
     }
   } catch (e) {
-    log("WCFixGlassInputIcon: image refresh failed:", String(e));
+    stats.errors++;
+    log("WCFixGlassInputIcon: image refresh error", String(e));
   }
 
   try {
     const children = view.subviews();
     for (let i = 0; i < children.count(); i++) {
-      refreshDynamicImages(children.objectAtIndex_(i));
+      refreshImages(children.objectAtIndex_(i), stats);
     }
   } catch (e) {}
 }
 
-function refreshInputView(input) {
+function refreshInput(input, reason) {
   try {
     if (!input || !input.respondsToSelector_("slotGlassContainerView")) return;
     const container = input.slotGlassContainerView();
-    if (container) refreshDynamicImages(container);
+    if (!container) {
+      log("WCFixGlassInputIcon: container is nil; trigger=" + reason);
+      return;
+    }
+    const stats = { imageViews: 0, dynamicImages: 0, forceUpdate: 0, reassigned: 0, errors: 0 };
+    refreshImages(container, stats);
+    refreshCount++;
+    log("WCFixGlassInputIcon: refresh #" + refreshCount +
+      " trigger=" + reason +
+      " imageViews=" + stats.imageViews +
+      " dynamic=" + stats.dynamicImages +
+      " reassigned=" + stats.reassigned +
+      " forceUpdate=" + stats.forceUpdate +
+      " errors=" + stats.errors);
   } catch (e) {
-    log("WCFixGlassInputIcon: input refresh failed:", String(e));
+    log("WCFixGlassInputIcon: input refresh error (" + reason + ")", String(e));
   }
 }
 
-// Track actual WeChat input-bar instances. views() only searches SpringBoard
-// windows and therefore cannot be used to find views inside the injected app.
-hook(INPUT_VIEW, "setupSplitGlassContainer", (self, orig) => {
-  orig();
-  inputViews.add(self);
-  // Let WeChat finish constructing the glass container before walking it.
-  after(0.1, () => refreshInputView(self));
-});
-
-// Refresh the tracked instances after the app becomes active.
-hook("NSNotificationCenter", "postNotificationName:object:userInfo:", (self, orig, name, object, userInfo) => {
-  orig(name, object, userInfo);
-  const notification = String(name);
-  if (notification === "UIApplicationWillEnterForegroundNotification" ||
-      notification === "UIApplicationDidBecomeActiveNotification") {
-    after(0.2, () => {
-      for (const input of inputViews) refreshInputView(input);
+function scheduleRefresh(input, reason) {
+  try {
+    if (!input || !input.respondsToSelector_("slotGlassContainerView")) return;
+    if (pending.has(input)) return;
+    pending.add(input);
+    after(0.08, () => {
+      pending.delete(input);
+      refreshInput(input, reason);
     });
+  } catch (e) {
+    log("WCFixGlassInputIcon: schedule error", String(e));
+  }
+}
+
+// Primary trigger: the input bar lays out again after returning to the chat.
+const hookLayout = hook("MMInputToolView", "layoutSubviews", (self, orig) => {
+  orig();
+  scheduleRefresh(self, "MMInputToolView.layoutSubviews");
+});
+log("WCFixGlassInputIcon: MMInputToolView layout hook=" + hookLayout);
+
+// Also catch the initial construction/reconstruction of the glass container.
+const hookSetup = hook("MMInputToolView", "setupSplitGlassContainer", (self, orig) => {
+  orig();
+  scheduleRefresh(self, "setupSplitGlassContainer");
+});
+log("WCFixGlassInputIcon: setup hook=" + hookSetup);
+
+// Fallback: UIView's layout hook catches the input view if it inherits the implementation.
+const hookUIViewLayout = hook("UIView", "layoutSubviews", (self, orig) => {
+  orig();
+  scheduleRefresh(self, "UIView.layoutSubviews");
+});
+log("WCFixGlassInputIcon: UIView layout hook=" + hookUIViewLayout);
+
+// Keep notification triggers as a fallback, covering both Foundation entry points.
+const hookNotify3 = hook("NSNotificationCenter", "postNotificationName:object:userInfo:", (self, orig, name, object, userInfo) => {
+  orig(name, object, userInfo);
+  const n = String(name);
+  if (n === "UIApplicationWillEnterForegroundNotification" || n === "UIApplicationDidBecomeActiveNotification") {
+    log("WCFixGlassInputIcon: app lifecycle notification=" + n);
   }
 });
+log("WCFixGlassInputIcon: 3-argument notification hook=" + hookNotify3);
 
-log("WCFixGlassInputIcon loaded in WeChat", device.system);
+const hookNotify2 = hook("NSNotificationCenter", "postNotificationName:object:", (self, orig, name, object) => {
+  orig(name, object);
+  const n = String(name);
+  if (n === "UIApplicationWillEnterForegroundNotification" || n === "UIApplicationDidBecomeActiveNotification") {
+    log("WCFixGlassInputIcon: app lifecycle notification=" + n);
+  }
+});
+log("WCFixGlassInputIcon: 2-argument notification hook=" + hookNotify2);
+
+log("WCFixGlassInputIcon loaded; system=" + device.system);
