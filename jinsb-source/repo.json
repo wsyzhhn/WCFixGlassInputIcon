@@ -1,17 +1,17 @@
 {
- "name": "WCFixGlassInputIcon",
- "description": "JinSB source: port of the original WeChat Liquid Glass input icon fix.",
- "packages": [
-  {
-   "id": "com.huami.WCFixGlassInputIcon",
-   "name": "微信玻璃输入图标修复",
-   "version": "1.0.8",
-   "author": "huami",
-   "description": "修复微信切后台返回聊天界面后，语音、表情和加号图标透明或消失的问题。",
-   "section": "WeChat",
-   "app": "com.tencent.xin",
-   "prefs": [],
-   "file": "packages/com.huami.WCFixGlassInputIcon-1.0.8.json"
-  }
- ]
+  "name": "WCFixGlassInputIcon",
+  "description": "JinSB source: port of the original WeChat Liquid Glass input icon fix.",
+  "packages": [
+    {
+      "id": "com.huami.WCFixGlassInputIcon",
+      "name": "微信玻璃输入图标修复",
+      "version": "1.0.9",
+      "author": "huami",
+      "description": "扫描整个微信输入栏，尝试刷新动态图标，并输出视图扫描结果用于定位。",
+      "section": "WeChat",
+      "app": "com.tencent.xin",
+      "prefs": [],
+      "file": "packages/com.huami.WCFixGlassInputIcon-1.0.9.json"
+    }
+  ]
 }
