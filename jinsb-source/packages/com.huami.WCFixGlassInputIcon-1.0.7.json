@@ -1,0 +1,11 @@
+{
+ "id": "com.huami.WCFixGlassInputIcon",
+ "name": "微信玻璃输入图标修复",
+ "version": "1.0.7",
+ "author": "huami",
+ "description": "修复微信切后台返回聊天界面后，语音、表情和加号图标透明或消失的问题。",
+ "section": "WeChat",
+ "app": "com.tencent.xin",
+ "prefs": [],
+ "script": "// WCFixGlassInputIcon — JinSB port 1.0.7\n// Re-evaluate dynamic glass icons after UIKit has finished layout/trait updates.\n\nconst IMAGE_VIEW = cls(\"UIImageView\");\n\nfunction refreshImages(view, depth) {\n  if (!view || depth > 24) return;\n  if (IMAGE_VIEW && view.isKindOfClass_(IMAGE_VIEW)) {\n    const image = view.image();\n    if (image && image.respondsToSelector_(\"isDynamicImage\") && image.isDynamicImage()) {\n      if (view.respondsToSelector_(\"setForceUpdateOnTraitChange:\"))\n        view.setForceUpdateOnTraitChange_(true);\n      view.setImage_(image);\n    }\n  }\n  const children = view.subviews();\n  for (let i = 0; i < children.count(); i++)\n    refreshImages(children.objectAtIndex_(i), depth + 1);\n}\n\nfunction refreshInput(input) {\n  if (!input || !input.respondsToSelector_(\"slotGlassContainerView\")) return;\n  const container = input.slotGlassContainerView();\n  if (container) refreshImages(container, 0);\n}\n\nfunction refreshAfterUIKit(input) {\n  after(0.08, () => refreshInput(input));\n  after(0.30, () => refreshInput(input));\n}\n\nhook(\"MMInputToolView\", \"setupSplitGlassContainer\", (self, orig) => {\n  orig();\n  refreshAfterUIKit(self);\n});\n\nhook(\"MMInputToolView\", \"layoutSubviews\", (self, orig) => {\n  orig();\n  refreshAfterUIKit(self);\n});\n\nhook(\"MMInputToolView\", \"traitCollectionDidChange:\", (self, orig, previousTraitCollection) => {\n  orig(previousTraitCollection);\n  refreshAfterUIKit(self);\n});\n"
+}
