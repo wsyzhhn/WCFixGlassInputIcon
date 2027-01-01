@@ -4,6 +4,7 @@
 
 const IMAGE_VIEW = cls("UIImageView");
 const pending = new Set();
+const trackedInputs = new Set();
 let refreshCount = 0;
 
 function refreshImages(view, stats) {
@@ -62,6 +63,7 @@ function refreshInput(input, reason) {
 function scheduleRefresh(input, reason) {
   try {
     if (!input || !input.respondsToSelector_("slotGlassContainerView")) return;
+    trackedInputs.add(input);
     if (pending.has(input)) return;
     pending.add(input);
     after(0.08, () => {
@@ -71,6 +73,11 @@ function scheduleRefresh(input, reason) {
   } catch (e) {
     log("WCFixGlassInputIcon: schedule error", String(e));
   }
+}
+
+function refreshTracked(reason) {
+  log("WCFixGlassInputIcon: foreground refresh; tracked inputs=" + trackedInputs.size);
+  for (const input of trackedInputs) scheduleRefresh(input, reason);
 }
 
 // Primary trigger: the input bar lays out again after returning to the chat.
@@ -94,12 +101,12 @@ const hookUIViewLayout = hook("UIView", "layoutSubviews", (self, orig) => {
 });
 log("WCFixGlassInputIcon: UIView layout hook=" + hookUIViewLayout);
 
-// Keep notification triggers as a fallback, covering both Foundation entry points.
+// Foreground notifications actively refresh the tracked input bar instances.
 const hookNotify3 = hook("NSNotificationCenter", "postNotificationName:object:userInfo:", (self, orig, name, object, userInfo) => {
   orig(name, object, userInfo);
   const n = String(name);
   if (n === "UIApplicationWillEnterForegroundNotification" || n === "UIApplicationDidBecomeActiveNotification") {
-    log("WCFixGlassInputIcon: app lifecycle notification=" + n);
+    refreshTracked(n);
   }
 });
 log("WCFixGlassInputIcon: 3-argument notification hook=" + hookNotify3);
@@ -108,7 +115,7 @@ const hookNotify2 = hook("NSNotificationCenter", "postNotificationName:object:",
   orig(name, object);
   const n = String(name);
   if (n === "UIApplicationWillEnterForegroundNotification" || n === "UIApplicationDidBecomeActiveNotification") {
-    log("WCFixGlassInputIcon: app lifecycle notification=" + n);
+    refreshTracked(n);
   }
 });
 log("WCFixGlassInputIcon: 2-argument notification hook=" + hookNotify2);
