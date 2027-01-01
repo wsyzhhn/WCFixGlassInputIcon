@@ -1,18 +1,18 @@
 {
  "name": "WCFixGlassInputIcon",
- "description": "JinSB source: diagnose WeChat Liquid Glass input bar icons after returning from background.",
+ "description": "JinSB source: port of the original WeChat Liquid Glass input icon fix.",
  "packages": [
   {
    "id": "com.huami.WCFixGlassInputIcon",
-   "name": "微信玻璃输入图标修复（诊断版）",
-   "version": "1.0.6",
+   "name": "微信玻璃输入图标修复",
+   "version": "1.0.5",
    "author": "huami",
-   "description": "诊断微信输入栏图标视图结构；用于定位切后台后图标不恢复的原因。",
+   "description": "修复微信切后台返回聊天界面后，语音、表情和加号图标透明或消失的问题。",
    "section": "WeChat",
    "app": "com.tencent.xin",
    "prefs": [],
-   "file": "packages/com.huami.WCFixGlassInputIcon-1.0.6.json",
-   "sha256": "9404c5ea080a3baa51955d728155721d837f9d8887e34c63cbc498cf67cdda3b"
+   "file": "packages/com.huami.WCFixGlassInputIcon-1.0.5.json",
+   "sha256": "64fd5235a16b52f32380d788636a57933bd7bcf0fdcb011a50a53df30565f1a3"
   }
  ]
 }
