@@ -11,7 +11,7 @@
       "section": "WeChat",
       "app": "com.tencent.xin",
       "prefs": [],
-      "file": "jinsb-source/packages/com.huami.WCFixGlassInputIcon-1.2.2.json"
+      "file": "packages/com.huami.WCFixGlassInputIcon-1.2.2.json"
     }
   ]
 }
