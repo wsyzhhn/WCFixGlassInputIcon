@@ -1,14 +1,16 @@
-// WCFixGlassInputIcon for JinSB — runs inside WeChat (com.tencent.xin).
-// Re-selects WeChat's dynamic light/dark glass icons after the app returns to foreground.
+// WCFixGlassInputIcon for JinSB — WeChat 8.0.81 (com.tencent.xin).
+// Re-select dynamic light/dark glass icons when the input bar is rebuilt or
+// WeChat returns to the foreground.
 
 const INPUT_VIEW = "MMInputToolView";
 const IMAGE_VIEW = cls("UIImageView");
+const inputViews = new Set();
 
 function refreshDynamicImages(view) {
   if (!view) return;
 
   try {
-    if (view.isKindOfClass_(IMAGE_VIEW)) {
+    if (IMAGE_VIEW && view.isKindOfClass_(IMAGE_VIEW)) {
       const image = view.image();
       if (image &&
           image.respondsToSelector_("isDynamicImage") &&
@@ -16,7 +18,7 @@ function refreshDynamicImages(view) {
         if (view.respondsToSelector_("setForceUpdateOnTraitChange:")) {
           view.setForceUpdateOnTraitChange_(true);
         }
-        // WeChat's setImage: chooses the correct member of its light/dark pair.
+        // Reassigning the dynamic image makes WeChat select the current trait variant.
         view.setImage_(image);
       }
     }
@@ -29,46 +31,37 @@ function refreshDynamicImages(view) {
     for (let i = 0; i < children.count(); i++) {
       refreshDynamicImages(children.objectAtIndex_(i));
     }
-  } catch (e) {
-    // A view may disappear while the hierarchy is being traversed.
-  }
+  } catch (e) {}
 }
 
-function refreshInputViews() {
+function refreshInputView(input) {
   try {
-    const inputs = views(INPUT_VIEW);
-    for (let i = 0; i < inputs.length; i++) {
-      const input = inputs[i];
-      if (input.respondsToSelector_("slotGlassContainerView")) {
-        const container = input.slotGlassContainerView();
-        if (container) refreshDynamicImages(container);
-      }
-    }
+    if (!input || !input.respondsToSelector_("slotGlassContainerView")) return;
+    const container = input.slotGlassContainerView();
+    if (container) refreshDynamicImages(container);
   } catch (e) {
-    log("WCFixGlassInputIcon: input view scan failed:", String(e));
+    log("WCFixGlassInputIcon: input refresh failed:", String(e));
   }
 }
 
-// The input view can be created/rebuilt after a chat is opened.
+// Track actual WeChat input-bar instances. views() only searches SpringBoard
+// windows and therefore cannot be used to find views inside the injected app.
 hook(INPUT_VIEW, "setupSplitGlassContainer", (self, orig) => {
   orig();
-  try {
-    if (self.respondsToSelector_("slotGlassContainerView")) {
-      const container = self.slotGlassContainerView();
-      if (container) refreshDynamicImages(container);
-    }
-  } catch (e) {
-    log("WCFixGlassInputIcon: setup refresh failed:", String(e));
-  }
+  inputViews.add(self);
+  // Let WeChat finish constructing the glass container before walking it.
+  after(0.1, () => refreshInputView(self));
 });
 
-// Re-run the same image selection when UIKit posts either foreground notification.
-// This avoids adding an Objective-C observer or a block from the JavaScript runtime.
+// Refresh the tracked instances after the app becomes active.
 hook("NSNotificationCenter", "postNotificationName:object:userInfo:", (self, orig, name, object, userInfo) => {
   orig(name, object, userInfo);
-  if (name === "UIApplicationWillEnterForegroundNotification" ||
-      name === "UIApplicationDidBecomeActiveNotification") {
-    after(0.1, refreshInputViews);
+  const notification = String(name);
+  if (notification === "UIApplicationWillEnterForegroundNotification" ||
+      notification === "UIApplicationDidBecomeActiveNotification") {
+    after(0.2, () => {
+      for (const input of inputViews) refreshInputView(input);
+    });
   }
 });
 
