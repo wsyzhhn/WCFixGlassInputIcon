@@ -1,46 +1,112 @@
-// WCFixGlassInputIcon — JinSB port of the original Objective-C tweak.
-// Refresh the glass container after it is created and whenever WeChat lays it out.
+// WCFixGlassInputIcon — JinSB 1.2.0
+// Refresh the three actual UIButton controls declared by WeChat's MMInputToolView.
+// This deliberately does not depend on slotGlassContainerView or a recursive
+// UIImageView search to locate the icons.
 
 const IMAGE_VIEW = cls("UIImageView");
+const UI_BUTTON = cls("UIButton");
+const STATES = [0, 1, 2, 4, 8]; // normal, highlighted, disabled, selected, focused
 
-function refreshImages(view) {
-  if (!view) return;
+function refreshDynamicImage(image, imageView) {
+  if (!image) return false;
   try {
-    if (IMAGE_VIEW && view.isKindOfClass_(IMAGE_VIEW)) {
-      const image = view.image();
-      if (image && image.respondsToSelector_("isDynamicImage") && image.isDynamicImage()) {
-        if (view.respondsToSelector_("setForceUpdateOnTraitChange:"))
-          view.setForceUpdateOnTraitChange_(true);
-        // Reassign the paired image through WeChat's setImage: implementation.
-        view.setImage_(image);
+    if (!image.respondsToSelector_("isDynamicImage") || !image.isDynamicImage())
+      return false;
+
+    if (imageView &&
+        imageView.respondsToSelector_("setForceUpdateOnTraitChange:")) {
+      imageView.setForceUpdateOnTraitChange_(true);
+    }
+
+    // Preserve the original UIImage object; UIKit can re-resolve its dynamic
+    // appearance when the image is reassigned after the trait update.
+    if (imageView && imageView.respondsToSelector_("setImage:"))
+      imageView.setImage_(image);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function refreshButton(button) {
+  if (!button) return;
+  try {
+    if (!button.isKindOfClass_(UI_BUTTON)) return;
+
+    let imageView = null;
+    try { imageView = button.imageView(); } catch (e) {}
+    if (imageView) refreshDynamicImage(imageView.image(), imageView);
+
+    // UIButton stores images per control state. Refresh those state images
+    // through UIButton itself, not only its transient imageView.
+    if (button.respondsToSelector_("imageForState:") &&
+        button.respondsToSelector_("setImage:forState:")) {
+      for (let i = 0; i < STATES.length; i++) {
+        const state = STATES[i];
+        let image = null;
+        try { image = button.imageForState_(state); } catch (e) {}
+        if (refreshDynamicImage(image, imageView))
+          button.setImage_forState_(image, state);
       }
     }
-  } catch (e) {}
-  try {
-    const children = view.subviews();
-    for (let i = 0; i < children.count(); i++)
-      refreshImages(children.objectAtIndex_(i));
   } catch (e) {}
 }
 
 function refreshInput(input) {
-  try {
-    if (!input || !input.respondsToSelector_("slotGlassContainerView")) return;
-    const container = input.slotGlassContainerView();
-    if (container) refreshImages(container);
-  } catch (e) {}
+  if (!input) return;
+  // These are real MMInputToolView UIButton properties in WeChat's class
+  // interface: inputModeChangeButton, expressionButton, attachmentButton.
+  const getters = [
+    "inputModeChangeButton",
+    "expressionButton",
+    "attachmentButton"
+  ];
+  for (let i = 0; i < getters.length; i++) {
+    try {
+      const selector = getters[i];
+      if (input.respondsToSelector_(selector))
+        refreshButton(input[selector]());
+    } catch (e) {}
+  }
 }
 
-// setupSplitGlassContainer covers input bars created after injection.
+function refreshAll() {
+  let inputs = [];
+  try { inputs = views("MMInputToolView"); } catch (e) { return; }
+  for (let i = 0; i < inputs.length; i++)
+    refreshInput(inputs[i]);
+}
+
+// The layout and window callbacks cover existing and newly attached input bars.
+hook("MMInputToolView", "layoutSubviews", (self, orig) => {
+  orig();
+  refreshInput(self);
+});
+
+hook("MMInputToolView", "didMoveToWindow", (self, orig) => {
+  orig();
+  refreshInput(self);
+});
+
+// Keep setup hook as an additional creation-time entry point.
 hook("MMInputToolView", "setupSplitGlassContainer", (self, orig) => {
   orig();
   refreshInput(self);
 });
 
-// layoutSubviews also covers an input bar that already existed when injected.
-// It refreshes after WeChat/UIKit has completed each layout pass, including on return
-// from the background, without relying on notification-center delivery.
-hook("MMInputToolView", "layoutSubviews", (self, orig) => {
-  orig();
-  refreshInput(self);
+// A foreground scan handles an input bar whose traits changed while suspended.
+hook("NSNotificationCenter", "postNotificationName:object:", (self, orig, name, object) => {
+  orig(name, object);
+  const n = String(name);
+  if (n === "UIApplicationWillEnterForegroundNotification" ||
+      n === "UIApplicationDidBecomeActiveNotification")
+    after(0.20, refreshAll);
+});
+
+hook("NSNotificationCenter", "postNotificationName:object:userInfo:", (self, orig, name, object, info) => {
+  orig(name, object, info);
+  const n = String(name);
+  if (n === "UIApplicationWillEnterForegroundNotification" ||
+      n === "UIApplicationDidBecomeActiveNotification")
+    after(0.20, refreshAll);
 });
