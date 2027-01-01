@@ -56,18 +56,18 @@ function refreshInput(input) {
   if (!input) return;
   // These are real MMInputToolView UIButton properties in WeChat's class
   // interface: inputModeChangeButton, expressionButton, attachmentButton.
-  const getters = [
-    "inputModeChangeButton",
-    "expressionButton",
-    "attachmentButton"
-  ];
-  for (let i = 0; i < getters.length; i++) {
-    try {
-      const selector = getters[i];
-      if (input.respondsToSelector_(selector))
-        refreshButton(input[selector]());
-    } catch (e) {}
-  }
+  try {
+    if (input.respondsToSelector_("inputModeChangeButton"))
+      refreshButton(input.inputModeChangeButton());
+  } catch (e) {}
+  try {
+    if (input.respondsToSelector_("expressionButton"))
+      refreshButton(input.expressionButton());
+  } catch (e) {}
+  try {
+    if (input.respondsToSelector_("attachmentButton"))
+      refreshButton(input.attachmentButton());
+  } catch (e) {}
 }
 
 function refreshAll() {
