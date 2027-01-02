@@ -77,9 +77,15 @@ function refreshInput(input) {
     if (input.respondsToSelector_("inputModeChangeButton"))
       refreshButton(input.inputModeChangeButton());
   } catch (e) {}
+  // This is the UIButton immediately adjacent to the press-and-hold control.
+  // Refresh nested UIImageViews too; some WeChat builds do not expose the glyph
+  // through UIButton.imageView() even though it is a child of the button.
   try {
-    if (input.respondsToSelector_("expressionButton"))
-      refreshButton(input.expressionButton());
+    if (input.respondsToSelector_("expressionButton")) {
+      const adjacentButton = input.expressionButton();
+      refreshButton(adjacentButton);
+      if (adjacentButton) refreshGlassIconImages(adjacentButton, 0);
+    }
   } catch (e) {}
   try {
     if (input.respondsToSelector_("attachmentButton"))
@@ -106,42 +112,13 @@ function refreshAllInputs() {
     refreshInput(inputs[i]);
 }
 
-// The glyph immediately left of “按住说话” is a sibling control in
-// InputToolViewBar, identified in WeChat's layout by tag 10088.
-function refreshVoiceGlyphInBar(bar) {
-  if (!bar) return;
-
-  function walk(view, depth) {
-    if (!view || depth > 12) return;
-    try {
-      if (view.respondsToSelector_("tag") && view.tag() === 10088)
-        refreshButton(view);
-    } catch (e) {}
-
-    let children = [];
-    try { children = view.subviews(); } catch (e) { return; }
-    for (let i = 0; i < children.length; i++)
-      walk(children[i], depth + 1);
-  }
-
-  walk(bar, 0);
-}
-
-function refreshAllVoiceGlyphs() {
-  let bars = [];
-  try { bars = views("InputToolViewBar"); } catch (e) { return; }
-  for (let i = 0; i < bars.length; i++)
-    refreshVoiceGlyphInBar(bars[i]);
-}
-
 // Creation-time refresh: defer briefly so WeChat has finished adding its
 // glass subviews. The callback re-fetches live input bars instead of retaining
 // a possibly detached Objective-C proxy.
 hook("MMInputToolView", "setupSplitGlassContainer", (self, orig) => {
   orig();
   refreshInput(self);
-  after(0.12, refreshAllInputs);\n  after(0.16, refreshAllVoiceGlyphs);
-});
+  after(0.12, refreshAllInputs);\n});
 
 // Window attachment and trait changes are low-frequency lifecycle events.
 // They cover reattachment / return-from-background without intercepting
@@ -157,14 +134,3 @@ hook("MMInputToolView", "traitCollectionDidChange:", (self, orig, previousTraits
 });
 
 
-// The adjacent voice glyph belongs to InputToolViewBar, not MMInputToolView.
-// These callbacks run on attachment / trait changes, not on every layout pass.
-hook("InputToolViewBar", "didMoveToWindow", (self, orig) => {
-  orig();
-  refreshVoiceGlyphInBar(self);
-});
-
-hook("InputToolViewBar", "traitCollectionDidChange:", (self, orig, previousTraits) => {
-  orig(previousTraits);
-  refreshVoiceGlyphInBar(self);
-});
