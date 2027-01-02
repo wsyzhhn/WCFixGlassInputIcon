@@ -1,17 +1,17 @@
 {
   "name": "WCFixGlassInputIcon",
-  "description": "JinSB source: port of the original WeChat Liquid Glass input icon fix.",
+  "description": "JinSB source: lightweight port of the original WeChat Liquid Glass input icon fix.",
   "packages": [
     {
       "id": "com.huami.WCFixGlassInputIcon",
       "name": "微信玻璃输入图标修复",
-      "version": "1.2.3",
+      "version": "1.2.4",
       "author": "huami / JinSB port",
-      "description": "修复微信液态玻璃输入栏图标；按原版实现刷新玻璃容器内的动态图片。",
+      "description": "修复微信液态玻璃输入栏图标；移除高频布局 Hook，降低卡顿与闪退风险。",
       "section": "WeChat",
       "app": "com.tencent.xin",
       "prefs": [],
-      "file": "packages/com.huami.WCFixGlassInputIcon-1.2.3.json"
+      "file": "packages/com.huami.WCFixGlassInputIcon-1.2.4.json"
     }
   ]
 }
