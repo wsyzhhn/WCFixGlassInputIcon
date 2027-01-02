@@ -1,15 +1,11 @@
 // WCFixGlassInputIcon — JinSB 1.2.4
-// Minimal port of the original tweak.
-// Only refresh dynamic images inside MMInputToolView's glass container.
-// Deliberately avoid layoutSubviews/didMoveToWindow hooks: those run often
-// during scrolling and can make WeChat's main thread stall.
+// Target only MMInputToolView. No process-wide notification hooks and no
+// layoutSubviews hooks: those would intercept high-frequency WeChat activity.
 
 const IMAGE_VIEW = cls("UIImageView");
-let refreshPending = false;
 
 function refreshGlassIconImages(view, depth) {
   if (!view || depth > 8) return;
-
   try {
     if (view.isKindOfClass_(IMAGE_VIEW)) {
       const image = view.image();
@@ -26,7 +22,6 @@ function refreshGlassIconImages(view, depth) {
 
   let children = [];
   try { children = view.subviews(); } catch (e) { return; }
-
   for (let i = 0; i < children.length; i++)
     refreshGlassIconImages(children[i], depth + 1);
 }
@@ -40,44 +35,14 @@ function refreshInput(input) {
   } catch (e) {}
 }
 
-function refreshAllInputs() {
-  let inputs = [];
-  try { inputs = views("MMInputToolView"); } catch (e) { return; }
-  for (let i = 0; i < inputs.length; i++)
-    refreshInput(inputs[i]);
-}
-
-function scheduleForegroundRefresh() {
-  if (refreshPending) return;
-  refreshPending = true;
-  after(0.25, () => {
-    refreshPending = false;
-    refreshAllInputs();
-  });
-}
-
-// Initial setup: refresh this input bar once after WeChat creates its glass UI.
+// Initial setup and trait changes are limited to the input bar itself.
+// No global NSNotificationCenter interception or full-app view scans.
 hook("MMInputToolView", "setupSplitGlassContainer", (self, orig) => {
   orig();
-  after(0.10, () => refreshInput(self));
+  refreshInput(self);
 });
 
-// Refresh only when WeChat returns to the foreground.
-// These are notification-posting hooks, not view/layout hooks.
-function handleAppNotification(name) {
-  const n = String(name);
-  if (n === "UIApplicationWillEnterForegroundNotification" ||
-      n === "UIApplicationDidBecomeActiveNotification")
-    scheduleForegroundRefresh();
-}
-
-hook("NSNotificationCenter", "postNotificationName:object:", (self, orig, name, object) => {
-  orig(name, object);
-  handleAppNotification(name);
+hook("MMInputToolView", "traitCollectionDidChange:", (self, orig, previousTraits) => {
+  orig(previousTraits);
+  refreshInput(self);
 });
-
-hook("NSNotificationCenter", "postNotificationName:object:userInfo:", (self, orig, name, object, info) => {
-  orig(name, object, info);
-  handleAppNotification(name);
-});
-
