@@ -1,4 +1,4 @@
-// WCFixGlassInputIcon — JinSB 1.2.5
+// WCFixGlassInputIcon — JinSB 1.2.6
 // Refresh only the WeChat input bar's own controls and glass container.
 // No process-wide notification hooks and no layoutSubviews hook.
 
@@ -112,7 +112,7 @@ function refreshAllInputs() {
 hook("MMInputToolView", "setupSplitGlassContainer", (self, orig) => {
   orig();
   refreshInput(self);
-  after(0.12, refreshAllInputs);
+  after(0.12, refreshAllInputs);\n  after(0.16, refreshAllVoiceGlyphs);
 });
 
 // Window attachment and trait changes are low-frequency lifecycle events.
@@ -126,4 +126,17 @@ hook("MMInputToolView", "didMoveToWindow", (self, orig) => {
 hook("MMInputToolView", "traitCollectionDidChange:", (self, orig, previousTraits) => {
   orig(previousTraits);
   refreshInput(self);
+});
+
+
+// The adjacent voice glyph belongs to InputToolViewBar, not MMInputToolView.
+// These callbacks run on attachment / trait changes, not on every layout pass.
+hook("InputToolViewBar", "didMoveToWindow", (self, orig) => {
+  orig();
+  refreshVoiceGlyphInBar(self);
+});
+
+hook("InputToolViewBar", "traitCollectionDidChange:", (self, orig, previousTraits) => {
+  orig(previousTraits);
+  refreshVoiceGlyphInBar(self);
 });
