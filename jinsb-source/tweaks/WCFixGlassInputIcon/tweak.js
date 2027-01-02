@@ -106,6 +106,34 @@ function refreshAllInputs() {
     refreshInput(inputs[i]);
 }
 
+// The glyph immediately left of “按住说话” is a sibling control in
+// InputToolViewBar, identified in WeChat's layout by tag 10088.
+function refreshVoiceGlyphInBar(bar) {
+  if (!bar) return;
+
+  function walk(view, depth) {
+    if (!view || depth > 12) return;
+    try {
+      if (view.respondsToSelector_("tag") && view.tag() === 10088)
+        refreshButton(view);
+    } catch (e) {}
+
+    let children = [];
+    try { children = view.subviews(); } catch (e) { return; }
+    for (let i = 0; i < children.length; i++)
+      walk(children[i], depth + 1);
+  }
+
+  walk(bar, 0);
+}
+
+function refreshAllVoiceGlyphs() {
+  let bars = [];
+  try { bars = views("InputToolViewBar"); } catch (e) { return; }
+  for (let i = 0; i < bars.length; i++)
+    refreshVoiceGlyphInBar(bars[i]);
+}
+
 // Creation-time refresh: defer briefly so WeChat has finished adding its
 // glass subviews. The callback re-fetches live input bars instead of retaining
 // a possibly detached Objective-C proxy.
