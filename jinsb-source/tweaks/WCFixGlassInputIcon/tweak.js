@@ -1,4 +1,4 @@
-// WCFixGlassInputIcon — JinSB 1.2.6
+// WCFixGlassInputIcon — JinSB 1.2.5
 // Refresh only the WeChat input bar's own controls and glass container.
 // No process-wide notification hooks and no layoutSubviews hook.
 
@@ -77,15 +77,9 @@ function refreshInput(input) {
     if (input.respondsToSelector_("inputModeChangeButton"))
       refreshButton(input.inputModeChangeButton());
   } catch (e) {}
-  // This is the UIButton immediately adjacent to the press-and-hold control.
-  // Refresh nested UIImageViews too; some WeChat builds do not expose the glyph
-  // through UIButton.imageView() even though it is a child of the button.
   try {
-    if (input.respondsToSelector_("expressionButton")) {
-      const adjacentButton = input.expressionButton();
-      refreshButton(adjacentButton);
-      if (adjacentButton) refreshGlassIconImages(adjacentButton, 0);
-    }
+    if (input.respondsToSelector_("expressionButton"))
+      refreshButton(input.expressionButton());
   } catch (e) {}
   try {
     if (input.respondsToSelector_("attachmentButton"))
@@ -118,7 +112,8 @@ function refreshAllInputs() {
 hook("MMInputToolView", "setupSplitGlassContainer", (self, orig) => {
   orig();
   refreshInput(self);
-  after(0.12, refreshAllInputs);\n});
+  after(0.12, refreshAllInputs);
+});
 
 // Window attachment and trait changes are low-frequency lifecycle events.
 // They cover reattachment / return-from-background without intercepting
@@ -132,5 +127,3 @@ hook("MMInputToolView", "traitCollectionDidChange:", (self, orig, previousTraits
   orig(previousTraits);
   refreshInput(self);
 });
-
-
