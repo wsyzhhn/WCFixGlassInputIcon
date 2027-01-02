@@ -5,13 +5,13 @@
     {
       "id": "com.huami.WCFixGlassInputIcon",
       "name": "微信玻璃输入图标修复",
-      "version": "1.2.8",
+      "version": "1.2.9",
       "author": "huami / JinSB port",
-      "description": "恢复 1.2.5 已验证的稳定修复逻辑；不增加额外图标定位或高频 Hook。",
+      "description": "在 1.2.5 稳定逻辑上，仅补充按住说话按钮内部动态图片视图刷新。",
       "section": "WeChat",
       "app": "com.tencent.xin",
       "prefs": [],
-      "file": "packages/com.huami.WCFixGlassInputIcon-1.2.8.json"
+      "file": "packages/com.huami.WCFixGlassInputIcon-1.2.9.json"
     }
   ]
 }
