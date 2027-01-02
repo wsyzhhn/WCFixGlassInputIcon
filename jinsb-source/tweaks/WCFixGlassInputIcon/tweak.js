@@ -86,8 +86,14 @@ function refreshInput(input) {
       refreshButton(input.attachmentButton());
   } catch (e) {}
   try {
-    if (input.respondsToSelector_("recordButton"))
-      refreshButton(input.recordButton());
+    if (input.respondsToSelector_("recordButton")) {
+      const recordButton = input.recordButton();
+      refreshButton(recordButton);
+      // The speaker glyph beside “按住说话” may be hosted by an
+      // image view inside the recording button, not by the button itself.
+      // Walk only this control's subtree; refresh dynamic UIImageViews only.
+      if (recordButton) refreshGlassIconImages(recordButton, 0);
+    }
   } catch (e) {}
 
   // The remaining glass glyph is an UIImageView inside this container.
