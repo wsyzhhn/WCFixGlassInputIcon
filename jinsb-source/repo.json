@@ -5,13 +5,13 @@
     {
       "id": "com.huami.WCFixGlassInputIcon",
       "name": "微信玻璃输入图标修复",
-      "version": "1.2.7",
+      "version": "1.2.5",
       "author": "huami / JinSB port",
-      "description": "修复微信液态玻璃输入栏图标；针对紧挨着按住说话按钮的图标补充子视图刷新，不使用全局通知或高频布局 Hook。",
+      "description": "修复微信液态玻璃输入栏图标；仅在输入栏生命周期内刷新，避免全局通知和高频布局 Hook。",
       "section": "WeChat",
       "app": "com.tencent.xin",
       "prefs": [],
-      "file": "packages/com.huami.WCFixGlassInputIcon-1.2.7.json"
+      "file": "packages/com.huami.WCFixGlassInputIcon-1.2.5.json"
     }
   ]
 }
