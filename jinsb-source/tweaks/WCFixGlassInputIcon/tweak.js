@@ -1,4 +1,4 @@
-// WCFixGlassInputIcon — JinSB 1.2.5
+// WCFixGlassInputIcon — JinSB 1.3.0
 // Refresh only the WeChat input bar's own controls and glass container.
 // No process-wide notification hooks and no layoutSubviews hook.
 
