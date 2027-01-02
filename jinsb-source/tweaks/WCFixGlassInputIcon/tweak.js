@@ -21,14 +21,16 @@ function refreshDynamicImage(image, imageView) {
   }
 }
 
-function refreshButton(button) {
+function refreshButton(button, skipImageView) {
   if (!button) return;
   try {
     if (!button.isKindOfClass_(UI_BUTTON)) return;
 
-    let imageView = null;
-    try { imageView = button.imageView(); } catch (e) {}
-    if (imageView) refreshDynamicImage(imageView.image(), imageView);
+    if (!skipImageView) {
+      let imageView = null;
+      try { imageView = button.imageView(); } catch (e) {}
+      if (imageView) refreshDynamicImage(imageView.image(), imageView);
+    }
 
     if (button.respondsToSelector_("imageForState:") &&
         button.respondsToSelector_("setImage:forState:")) {
@@ -88,7 +90,7 @@ function refreshInput(input) {
   try {
     if (input.respondsToSelector_("recordButton")) {
       const recordButton = input.recordButton();
-      refreshButton(recordButton);
+      refreshButton(recordButton, true);
       // The speaker glyph beside “按住说话” may be hosted by an
       // image view inside the recording button, not by the button itself.
       // Walk only this control's subtree; refresh dynamic UIImageViews only.
